@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: "Profile to build (ultimate, ultimate-beta, hdmi-lan, hdmi, lite, custom5, all)"
+        description: "Profile to build (ultimate, ultimate-beta, hdmi-lan, hdmi, lite, custom5, rpi32, all)"
         required: true
-        default: "ultimate"
+        default: "rpi32"
 
 jobs:
   build:
@@ -29,7 +29,7 @@ jobs:
       - name: Install image tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq parted dosfstools e2fsprogs mtools
+          sudo apt-get install -y -qq parted dosfstools e2fsprogs mtools curl xz-utils gawk
 
       - name: Run build script
         env:
@@ -43,6 +43,9 @@ jobs:
           elif [ "${{ inputs.profile }}" = "ultimate-beta" ]; then
             sh ./scripts/build-ultimate-beta.sh
             sh ./scripts/pack-test-img.sh ultimate
+          elif [ "${{ inputs.profile }}" = "rpi32" ]; then
+            sh ./scripts/build-profile.sh ultimate
+            sh ./scripts/build-rpi-os-32.sh ultimate
           else
             sh ./scripts/build-profile.sh "${{ inputs.profile }}"
             sh ./scripts/pack-test-img.sh "${{ inputs.profile }}"
