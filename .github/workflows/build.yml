@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: "Profile to build (ultimate, hdmi-lan, hdmi, lite, custom5, all)"
+        description: "Profile to build (ultimate, ultimate-beta, hdmi-lan, hdmi, lite, custom5, all)"
         required: true
-        default: "all"
+        default: "ultimate"
 
 jobs:
   build:
@@ -32,6 +32,8 @@ jobs:
         run: |
           if [ "${{ inputs.profile }}" = "all" ]; then
             sh ./scripts/build-all.sh
+          elif [ "${{ inputs.profile }}" = "ultimate-beta" ]; then
+            sh ./scripts/build-ultimate-beta.sh
           else
             sh ./scripts/build-profile.sh "${{ inputs.profile }}"
           fi
