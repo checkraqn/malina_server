@@ -1,0 +1,43 @@
+name: Build Malina Server Profiles
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "Profile to build (all, lite, hdmi, hdmi-lan, ultimate, custom5)"
+        required: true
+        default: "all"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/malina
+            output
+          key: malina-z2w-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            malina-z2w-${{ runner.os }}-
+
+      - name: Run build script
+        env:
+          CACHE_DIR: ${{ runner.temp }}/malina-cache
+        run: |
+          if [ "${{ inputs.profile }}" = "all" ]; then
+            sh ./scripts/build-all.sh
+          else
+            sh ./scripts/build-profile.sh "${{ inputs.profile }}"
+          fi
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: malina-server-${{ inputs.profile }}
+          path: output/
+          if-no-files-found: warn
