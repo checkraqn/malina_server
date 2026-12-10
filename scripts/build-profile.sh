@@ -5,6 +5,7 @@ PROFILE="${1:-ultimate}"
 CACHE_DIR="${CACHE_DIR:-$PWD/.cache/malina}"
 OUT_DIR="${OUT_DIR:-$PWD/output}"
 BASE_CACHE="$CACHE_DIR/base/ultimate"
+PKG_DIR="$OUT_DIR/$PROFILE/package"
 
 # Base feature set starts from Ultimate and trims down for lighter profiles
 FEAT_HDMI=1
@@ -38,10 +39,9 @@ case "$PROFILE" in
     ;;
 esac
 
-mkdir -p "$CACHE_DIR/dl" "$CACHE_DIR/ccache" "$BASE_CACHE" "$OUT_DIR/$PROFILE"
+mkdir -p "$CACHE_DIR/dl" "$CACHE_DIR/ccache" "$BASE_CACHE" "$PKG_DIR/boot" "$PKG_DIR/scripts" "$PKG_DIR/bot"
 
 if [ "$PROFILE" = "ultimate" ]; then
-  # Build / refresh Ultimate base cache once
   cat > "$BASE_CACHE/base.env" <<EOF
 MALINA_BASE=ultimate
 FEAT_HDMI=1
@@ -54,7 +54,6 @@ EOF
   cp -f "$BASE_CACHE/base.env" "$OUT_DIR/ultimate/profile.env"
   echo "Updated Ultimate base cache at: $BASE_CACHE"
 else
-  # Reuse cached Ultimate base and strip disabled features
   if [ ! -f "$BASE_CACHE/base.env" ]; then
     echo "Ultimate base cache not found, building base first..."
     sh "$0" ultimate
@@ -71,6 +70,19 @@ EOF
   echo "Derived '$PROFILE' from cached Ultimate base (no full rebuild)."
 fi
 
+# Assemble profile payload from repo files and trim disabled features
+cp -f ./boot/server.conf "$PKG_DIR/boot/server.conf"
+cp -f ./scripts/load-boot-config.sh ./scripts/bot-runner.sh ./scripts/apply-network.sh ./scripts/apply-display.sh "$PKG_DIR/scripts/"
+cp -f ./bot/discord_bot.py ./bot/telegram_bot.py "$PKG_DIR/bot/"
+
+if [ "$FEAT_HDMI" = "0" ]; then
+  sed -i 's/^HDMI_ENABLED=.*/HDMI_ENABLED=0/' "$PKG_DIR/boot/server.conf"
+fi
+
+if [ "$FEAT_WEBUI" = "1" ] && [ -d "./webui" ]; then
+  mkdir -p "$PKG_DIR/webui"
+  cp -rf ./webui/. "$PKG_DIR/webui/"
+fi
+
 echo "Profile: $PROFILE (HDMI=$FEAT_HDMI, LAN=$FEAT_LAN, I2C=$FEAT_I2C, WEBUI=$FEAT_WEBUI, MINIMAL_LOGS=$FEAT_MINIMAL_LOGS)"
-echo "Cache dir: $CACHE_DIR"
-echo "Output dir: $OUT_DIR/$PROFILE"
+echo "Package dir: $PKG_DIR"
