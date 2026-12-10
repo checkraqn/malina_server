@@ -31,6 +31,13 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq parted dosfstools e2fsprogs mtools curl xz-utils gawk
 
+      - name: Normalize shell scripts
+        run: |
+          sed -i 's/\r$//' ./scripts/*.sh || true
+          if [ -f ./scripts/build-rpi-os-32.sh ]; then
+            sed -i '1s/.*/#!\/usr\/bin\/env sh/;2s/.*/set -eu/' ./scripts/build-rpi-os-32.sh
+          fi
+
       - name: Run build script
         env:
           CACHE_DIR: ${{ runner.temp }}/malina-cache
