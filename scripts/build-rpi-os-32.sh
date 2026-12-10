@@ -8,7 +8,6 @@ PKG_DIR="$OUT_DIR/$PROFILE/package"
 IMG_OUT_DIR="$OUT_DIR/$PROFILE/rpi32"
 DL_DIR="$CACHE_DIR/dl"
 
-# Official Raspberry Pi OS Lite (32-bit, armhf) latest download URL
 RPI_OS_32_URL="${RPI_OS_32_URL:-https://downloads.raspberrypi.com/raspios_lite_armhf_latest}"
 ARCHIVE_PATH="$DL_DIR/raspios_lite_armhf_latest.img.xz"
 RAW_IMG="$IMG_OUT_DIR/malina-server-${PROFILE}-rpi32.img"
@@ -28,7 +27,6 @@ echo "Decompressing 32-bit image to $RAW_IMG ..."
 rm -f "$RAW_IMG" "${RAW_IMG}.xz"
 xz -dk -c "$ARCHIVE_PATH" > "$RAW_IMG"
 
-# Read partition start sectors (512-byte sectors) from partition table
 P1_START_SEC="$(parted -sm "$RAW_IMG" unit s print | awk -F: '/^1:/ {gsub(/s$/, "", $2); print $2}')"
 P2_START_SEC="$(parted -sm "$RAW_IMG" unit s print | awk -F: '/^2:/ {gsub(/s$/, "", $2); print $2}')"
 
@@ -46,7 +44,6 @@ rm -rf "$STAGE_DIR"
 mkdir -p "$STAGE_DIR/malina-server"
 cp -rf "$PKG_DIR/." "$STAGE_DIR/malina-server/"
 
-# Create first-boot service inside staged root to install & launch Malina Server
 cat > "$STAGE_DIR/malina-firstboot.sh" <<'EOF'
 #!/usr/bin/env sh
 set -eu
@@ -87,18 +84,15 @@ rm -f /etc/systemd/system/malina-firstboot.service
 EOF
 chmod +x "$STAGE_DIR/malina-firstboot.sh"
 
-# Inject server.conf into FAT32 boot partition via mcopy
 if [ -f "$PKG_DIR/boot/server.conf" ]; then
   mcopy -o -i "${RAW_IMG}@@${P1_OFFSET_BYTES}" "$PKG_DIR/boot/server.conf" ::/server.conf || true
   mcopy -o -i "${RAW_IMG}@@${P1_OFFSET_BYTES}" "$PKG_DIR/boot/server.conf" ::/firmware/server.conf 2>/dev/null || true
 fi
 
-# Inject staged payload into ext4 root partition using debugfs (no root mount required)
 debugfs -w -R "mkdir /root/malina-stage" "${RAW_IMG}?offset=${P2_OFFSET_BYTES}" >/dev/null
 debugfs -w -R "mkdir /root/malina-stage/malina-server" "${RAW_IMG}?offset=${P2_OFFSET_BYTES}" >/dev/null
 debugfs -w -R "write $STAGE_DIR/malina-firstboot.sh /root/malina-stage/malina-firstboot.sh" "${RAW_IMG}?offset=${P2_OFFSET_BYTES}" >/dev/null
 
-# Enable one-shot firstboot systemd unit in rootfs
 FIRSTBOOT_UNIT="$STAGE_DIR/malina-firstboot.service"
 cat > "$FIRSTBOOT_UNIT" <<'UNIT'
 [Unit]
