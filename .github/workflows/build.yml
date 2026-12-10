@@ -26,16 +26,26 @@ jobs:
             malina-z2w-ultimate-base-${{ runner.os }}-
             malina-z2w-${{ runner.os }}-
 
+      - name: Install image tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq parted dosfstools e2fsprogs util-linux
+
       - name: Run build script
         env:
           CACHE_DIR: ${{ runner.temp }}/malina-cache
         run: |
           if [ "${{ inputs.profile }}" = "all" ]; then
             sh ./scripts/build-all.sh
+            for p in ultimate hdmi-lan hdmi lite custom5; do
+              sh ./scripts/pack-test-img.sh "$p"
+            done
           elif [ "${{ inputs.profile }}" = "ultimate-beta" ]; then
             sh ./scripts/build-ultimate-beta.sh
+            sh ./scripts/pack-test-img.sh ultimate
           else
             sh ./scripts/build-profile.sh "${{ inputs.profile }}"
+            sh ./scripts/pack-test-img.sh "${{ inputs.profile }}"
           fi
 
       - name: Upload build artifacts
