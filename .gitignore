@@ -1,0 +1,13 @@
+# Build outputs & cache
+output/
+dl/
+ccache/
+*.img
+*.img.gz
+*.img.xz
+
+# Secrets & local runtime state
+*.env
+config/malina.conf
+__pycache__/
+*.pyc
