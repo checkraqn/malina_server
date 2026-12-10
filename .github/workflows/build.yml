@@ -6,7 +6,7 @@ on:
       profile:
         description: "Profile to build (ultimate, hdmi-lan, hdmi, lite, custom5, all)"
         required: true
-        default: "ultimate"
+        default: "all"
 
 jobs:
   build:
