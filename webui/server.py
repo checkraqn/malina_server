@@ -12,6 +12,10 @@ BOOT_CONF = os.environ.get("BOOT_CONF", "/boot/server.conf")
 if not os.path.exists(BOOT_CONF) and os.path.exists("./boot/server.conf"):
     BOOT_CONF = "./boot/server.conf"
 
+LOGO_PATH = os.environ.get("MALINA_LOGO_PATH", "./assets/malina-server-beta.png")
+if not os.path.exists(LOGO_PATH) and os.path.exists("../assets/malina-server-beta.png"):
+    LOGO_PATH = "../assets/malina-server-beta.png"
+
 HOST = os.environ.get("WEBUI_HOST", "0.0.0.0")
 PORT = int(os.environ.get("WEBUI_PORT", "8080"))
 AUTH_USER = os.environ.get("WEBUI_USER", "root")
@@ -146,12 +150,18 @@ def render_page(msg: str = "", cmd_out: str = "") -> str:
     warn_html = "".join(f"<li class='warn'>{html.escape(w)}</li>" for w in m["warnings"]) or "<li class='ok'>No warnings</li>"
     msg_html = f"<div class='banner'>{html.escape(msg)}</div>" if msg else ""
     cmd_html = f"<pre class='term'>{html.escape(cmd_out)}</pre>" if cmd_out else ""
+    logo_html = (
+        '<img src="/assets/malina-server-beta.png" alt="Malina Server Beta" '
+        'style="width:48px;height:48px;object-fit:contain;border-radius:8px;background:#fff;padding:2px;">'
+        if os.path.exists(LOGO_PATH)
+        else ""
+    )
 
     return f"""<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Malina Server — Ultimate Web UI</title>
+  <title>Malina Server Beta — Ultimate Web UI</title>
   <style>
     body {{ font-family: Arial, sans-serif; background: #101318; color: #f1f5f9; margin: 0; padding: 20px; }}
     .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; max-width: 1100px; margin: auto; }}
@@ -169,11 +179,15 @@ def render_page(msg: str = "", cmd_out: str = "") -> str:
     .warn {{ color: #fbbf24; }}
     .ok {{ color: #4ade80; }}
     ul {{ margin: 6px 0 0 18px; padding: 0; }}
+    .hdr {{ display:flex; align-items:center; gap:12px; }}
   </style>
 </head>
 <body>
   <div style="max-width:1100px;margin:auto;">
-    <h1>Malina Server <span style="color:#94a3b8;font-family:monospace;font-size:16px;">ULTIMATE</span></h1>
+    <div class="hdr">
+      {logo_html}
+      <h1>Malina Server Beta <span style="color:#94a3b8;font-family:monospace;font-size:16px;">ULTIMATE</span></h1>
+    </div>
     <div class="sub">Host: {html.escape(m["host"])} ({html.escape(m["arch"])}) | Config: {html.escape(BOOT_CONF)}</div>
   </div>
   {msg_html}
@@ -308,6 +322,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if not self._authed():
+            return
+        if self.path.startswith("/assets/malina-server-beta.png") and os.path.exists(LOGO_PATH):
+            with open(LOGO_PATH, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
             return
         if self.path.startswith("/api/status"):
             payload = json.dumps({"metrics": get_metrics(), "config": read_conf()}, indent=2).encode("utf-8")
