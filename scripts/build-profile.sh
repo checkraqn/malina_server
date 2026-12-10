@@ -39,11 +39,12 @@ case "$PROFILE" in
     ;;
 esac
 
-mkdir -p "$CACHE_DIR/dl" "$CACHE_DIR/ccache" "$BASE_CACHE" "$PKG_DIR/boot" "$PKG_DIR/scripts" "$PKG_DIR/bot"
+mkdir -p "$CACHE_DIR/dl" "$CACHE_DIR/ccache" "$BASE_CACHE" "$PKG_DIR/boot" "$PKG_DIR/scripts" "$PKG_DIR/bot" "$PKG_DIR/assets"
 
 if [ "$PROFILE" = "ultimate" ]; then
   cat > "$BASE_CACHE/base.env" <<EOF
 MALINA_BASE=ultimate
+MALINA_STAGE=beta
 FEAT_HDMI=1
 FEAT_LAN=1
 FEAT_I2C=1
@@ -61,6 +62,7 @@ else
   cp -f "$BASE_CACHE/base.env" "$OUT_DIR/$PROFILE/profile.env"
   cat >> "$OUT_DIR/$PROFILE/profile.env" <<EOF
 MALINA_PROFILE=$PROFILE
+MALINA_STAGE=beta
 FEAT_HDMI=$FEAT_HDMI
 FEAT_LAN=$FEAT_LAN
 FEAT_I2C=$FEAT_I2C
@@ -75,6 +77,15 @@ cp -f ./boot/server.conf "$PKG_DIR/boot/server.conf"
 cp -f ./scripts/load-boot-config.sh ./scripts/bot-runner.sh ./scripts/apply-network.sh ./scripts/apply-display.sh "$PKG_DIR/scripts/"
 cp -f ./bot/discord_bot.py ./bot/telegram_bot.py "$PKG_DIR/bot/"
 
+if [ -f "./assets/malina-server-beta.png" ]; then
+  cp -f ./assets/malina-server-beta.png "$PKG_DIR/assets/malina-server-beta.png"
+fi
+
+cat > "$PKG_DIR/BETA_LOGO.txt" <<EOF
+MALINA SERVER - BETA
+Logo file: assets/malina-server-beta.png
+EOF
+
 if [ "$FEAT_HDMI" = "0" ]; then
   sed -i 's/^HDMI_ENABLED=.*/HDMI_ENABLED=0/' "$PKG_DIR/boot/server.conf"
 fi
@@ -84,5 +95,5 @@ if [ "$FEAT_WEBUI" = "1" ] && [ -d "./webui" ]; then
   cp -rf ./webui/. "$PKG_DIR/webui/"
 fi
 
-echo "Profile: $PROFILE (HDMI=$FEAT_HDMI, LAN=$FEAT_LAN, I2C=$FEAT_I2C, WEBUI=$FEAT_WEBUI, MINIMAL_LOGS=$FEAT_MINIMAL_LOGS)"
+echo "Profile: $PROFILE (BETA, HDMI=$FEAT_HDMI, LAN=$FEAT_LAN, I2C=$FEAT_I2C, WEBUI=$FEAT_WEBUI, MINIMAL_LOGS=$FEAT_MINIMAL_LOGS)"
 echo "Package dir: $PKG_DIR"
