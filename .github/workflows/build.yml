@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: "Profile to build (all, lite, hdmi, hdmi-lan, ultimate, custom5)"
+        description: "Profile to build (ultimate, hdmi-lan, hdmi, lite, custom5, all)"
         required: true
-        default: "all"
+        default: "ultimate"
 
 jobs:
   build:
@@ -19,10 +19,11 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            ~/.cache/malina
+            ${{ runner.temp }}/malina-cache
             output
-          key: malina-z2w-${{ runner.os }}-${{ github.sha }}
+          key: malina-z2w-ultimate-base-${{ runner.os }}-${{ github.sha }}
           restore-keys: |
+            malina-z2w-ultimate-base-${{ runner.os }}-
             malina-z2w-${{ runner.os }}-
 
       - name: Run build script
