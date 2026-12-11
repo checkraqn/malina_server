@@ -17,7 +17,15 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y curl xz-utils e2fsprogs dosfstools
+          sudo apt-get install -y curl xz-utils e2fsprogs dosfstools python3
+
+      - name: Check WebUI & project files
+        run: |
+          python3 -m py_compile webui/server.py
+          test -f webui/malina-webui.html
+          test -f bot/discord_bot.py
+          test -f bot/telegram_bot.py
+          test -f assets/malina_server_beta.png
 
       - name: Cache base Raspberry Pi OS Lite & Ultimate profile
         uses: actions/cache@v4
@@ -25,7 +33,7 @@ jobs:
           path: .cache/malina
           key: malina-rpi-os-lite-32bit-ultimate-${{ hashFiles('scripts/build-profile.sh', 'scripts/build-image.sh', 'scripts/deploy.sh', 'scripts/display.sh') }}
 
-      - name: Verify scripts & build image
+      - name: Build profile and image
         run: |
           chmod +x scripts/*.sh
           bash scripts/build-profile.sh
