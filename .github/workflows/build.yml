@@ -19,7 +19,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y curl xz-utils e2fsprogs dosfstools python3
 
-      - name: Check WebUI & project files
+      - name: Check project files
         run: |
           python3 -m py_compile webui/server.py
           test -f webui/malina-webui.html
@@ -31,10 +31,11 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .cache/malina
-          key: malina-rpi-os-lite-32bit-ultimate-${{ hashFiles('scripts/build-profile.sh', 'scripts/build-image.sh', 'scripts/deploy.sh', 'scripts/display.sh') }}
+          key: malina-rpi-os-lite-32bit-ultimate-${{ hashFiles('scripts/build-profile.sh', 'scripts/build-image.sh') }}
 
-      - name: Build profile and image
+      - name: Build firmware image
         run: |
-          chmod +x scripts/*.sh
+          chmod +x scripts/build-profile.sh scripts/build-image.sh
           bash scripts/build-profile.sh
           bash scripts/build-image.sh
+          ls -lh build
