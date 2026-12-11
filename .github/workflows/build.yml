@@ -23,10 +23,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .cache/malina
-          key: malina-rpi-os-lite-32bit-ultimate-${{ hashFiles('scripts/build-profile.sh', 'scripts/build-image.sh') }}
+          key: malina-rpi-os-lite-32bit-ultimate-${{ hashFiles('scripts/build-profile.sh', 'scripts/build-image.sh', 'scripts/deploy.sh', 'scripts/display.sh') }}
 
-      - name: Build profile and image
+      - name: Verify scripts & build image
         run: |
-          chmod +x scripts/build-profile.sh scripts/build-image.sh
+          chmod +x scripts/*.sh
           bash scripts/build-profile.sh
           bash scripts/build-image.sh
