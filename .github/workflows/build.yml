@@ -1,4 +1,4 @@
-name: Malina Server v0.1 Firmware Build
+name: Build Malina Server Image
 
 on:
   push:
@@ -8,28 +8,25 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-firmware:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify project tree
+      - name: Install build tools
         run: |
-          test -f assets/malina_server_beta.png
-          test -f bot/discord_bot.py
-          test -f bot/telegram_bot.py
-          test -f webui/server.py
-          test -f webui/malina-webui.html
-          test -f scripts/build_image.sh
+          sudo apt-get update
+          sudo apt-get install -y curl xz-utils e2fsprogs dosfstools
 
-      - name: Build firmware package & image archive
-        run: |
-          chmod +x scripts/build_image.sh
-          bash scripts/build_image.sh out
-
-      - name: Upload firmware artifact
-        uses: actions/upload-artifact@v4
+      - name: Cache base Raspberry Pi OS Lite & Ultimate profile
+        uses: actions/cache@v4
         with:
-          name: malina-server-v0.1-firmware
-          path: out/*
+          path: .cache/malina
+          key: malina-rpi-os-lite-32bit-ultimate-${{ hashFiles('scripts/build-profile.sh', 'scripts/build-image.sh') }}
+
+      - name: Build profile and image
+        run: |
+          chmod +x scripts/build-profile.sh scripts/build-image.sh
+          bash scripts/build-profile.sh
+          bash scripts/build-image.sh
