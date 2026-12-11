@@ -21,6 +21,7 @@ jobs:
 
       - name: Check project files
         run: |
+          test -f webui/server.py
           python3 -m py_compile webui/server.py
           test -f webui/malina-webui.html
           test -f bot/discord_bot.py
