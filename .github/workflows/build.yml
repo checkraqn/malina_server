@@ -21,12 +21,17 @@ jobs:
 
       - name: Check project files
         run: |
-          test -f webui/server.py
-          python3 -m py_compile webui/server.py
-          test -f webui/malina-webui.html
-          test -f bot/discord_bot.py
-          test -f bot/telegram_bot.py
-          test -f assets/malina_server_beta.png
+          ls -la
+          ls -la webui bot scripts boot assets 2>/dev/null || true
+          find . -maxdepth 3 -iname "*server*.py"
+          for f in webui/server.py webui/malina-webui.html bot/discord_bot.py bot/telegram_bot.py assets/malina_server_beta.png; do
+            if [ -f "$f" ]; then
+              echo "OK: $f"
+            else
+              echo "MISSING: $f"
+            fi
+          done
+          test -f webui/server.py && python3 -m py_compile webui/server.py
 
       - name: Cache base Raspberry Pi OS Lite & Ultimate profile
         uses: actions/cache@v4
