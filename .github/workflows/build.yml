@@ -1,66 +1,35 @@
-name: Build Malina Server Profiles
+name: Malina Server v0.1 Firmware Build
 
 on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
-    inputs:
-      profile:
-        description: "Profile to build (ultimate, ultimate-beta, hdmi-lan, hdmi, lite, custom5, rpi32, all)"
-        required: true
-        default: "rpi32"
 
 jobs:
-  build:
+  build-firmware:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Restore build cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ${{ runner.temp }}/malina-cache
-            output
-          key: malina-z2w-ultimate-base-${{ runner.os }}-${{ github.sha }}
-          restore-keys: |
-            malina-z2w-ultimate-base-${{ runner.os }}-
-            malina-z2w-${{ runner.os }}-
-
-      - name: Install image tools
+      - name: Verify project tree
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq parted dosfstools e2fsprogs mtools curl xz-utils gawk
+          test -f assets/malina_server_beta.png
+          test -f bot/discord_bot.py
+          test -f bot/telegram_bot.py
+          test -f webui/server.py
+          test -f webui/malina-webui.html
+          test -f scripts/build_image.sh
 
-      - name: Normalize shell scripts
+      - name: Build firmware package & image archive
         run: |
-          sed -i 's/\r$//' ./scripts/*.sh || true
-          if [ -f ./scripts/build-rpi-os-32.sh ]; then
-            sed -i '1s/.*/#!\/usr\/bin\/env sh/;2s/.*/set -eu/' ./scripts/build-rpi-os-32.sh
-          fi
+          chmod +x scripts/build_image.sh
+          bash scripts/build_image.sh out
 
-      - name: Run build script
-        env:
-          CACHE_DIR: ${{ runner.temp }}/malina-cache
-        run: |
-          if [ "${{ inputs.profile }}" = "all" ]; then
-            sh ./scripts/build-all.sh
-            for p in ultimate hdmi-lan hdmi lite custom5; do
-              sh ./scripts/pack-test-img.sh "$p"
-            done
-          elif [ "${{ inputs.profile }}" = "ultimate-beta" ]; then
-            sh ./scripts/build-ultimate-beta.sh
-            sh ./scripts/pack-test-img.sh ultimate
-          elif [ "${{ inputs.profile }}" = "rpi32" ]; then
-            sh ./scripts/build-profile.sh ultimate
-            sh ./scripts/build-rpi-os-32.sh ultimate
-          else
-            sh ./scripts/build-profile.sh "${{ inputs.profile }}"
-            sh ./scripts/pack-test-img.sh "${{ inputs.profile }}"
-          fi
-
-      - name: Upload build artifacts
+      - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
-          name: malina-server-${{ inputs.profile }}
-          path: output/
-          if-no-files-found: warn
+          name: malina-server-v0.1-firmware
+          path: out/*
