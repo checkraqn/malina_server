@@ -73,8 +73,7 @@ class Handler(BaseHTTPRequestHandler):
                     cfg[key] = str(payload[key])
             try:
                 CONF_FILE.parent.mkdir(parents=True, exist_ok=True)
-                lines = [f'{k}="{v}"' for k, v in cfg.items()]
-                CONF_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
+                CONF_FILE.write_text("\n".join(f'{k}="{v}"' for k, v in cfg.items()) + "\n", encoding="utf-8")
             except OSError as exc:
                 self._json({"ok": False, "error": str(exc), "config": cfg}, code=200)
                 return
