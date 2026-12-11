@@ -21,10 +21,10 @@ def load_conf() -> dict:
     }
     if CONF_FILE.exists():
         for line in CONF_FILE.read_text(encoding="utf-8", errors="ignore").splitlines():
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
+            s = line.strip()
+            if not s or s.startswith("#") or "=" not in s:
                 continue
-            k, v = line.split("=", 1)
+            k, v = s.split("=", 1)
             cfg[k.strip()] = v.strip().strip('"').strip("'")
     return cfg
 
@@ -73,7 +73,8 @@ class Handler(BaseHTTPRequestHandler):
                     cfg[key] = str(payload[key])
             try:
                 CONF_FILE.parent.mkdir(parents=True, exist_ok=True)
-                CONF_FILE.write_text("\n".join(f'{k}="{v}"' for k, v in cfg.items()) + "\n", encoding="utf-8")
+                lines = [f'{k}="{v}"' for k, v in cfg.items()]
+                CONF_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
             except OSError as exc:
                 self._json({"ok": False, "error": str(exc), "config": cfg}, code=200)
                 return
