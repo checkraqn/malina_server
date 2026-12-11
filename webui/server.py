@@ -4,14 +4,14 @@ import json
 import os
 
 BASE_DIR = Path(__file__).resolve().parent
-WEBUI_HTML = BASE_DIR / "malina-webui.html"
-CONF_PATH = Path("/boot/server.conf")
+HTML_FILE = BASE_DIR / "malina-webui.html"
+CONF_FILE = Path("/boot/server.conf")
 HOST = "0.0.0.0"
 PORT = int(os.environ.get("MALINA_WEBUI_PORT", "80"))
 
 
-def read_config() -> dict:
-    data = {
+def load_conf() -> dict:
+    cfg = {
         "HOSTNAME": "Malina Server v0.1",
         "PROFILE": "ULTIMATE",
         "LANG": "en",
@@ -19,70 +19,66 @@ def read_config() -> dict:
         "WEBUI_PORT": str(PORT),
         "AUTO_SYNC": "on",
     }
-    if CONF_PATH.exists():
-        for line in CONF_PATH.read_text(encoding="utf-8", errors="ignore").splitlines():
-            s = line.strip()
-            if not s or s.startswith("#") or "=" not in s:
+    if CONF_FILE.exists():
+        for line in CONF_FILE.read_text(encoding="utf-8", errors="ignore").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
                 continue
-            k, v = s.split("=", 1)
-            data[k.strip()] = v.strip().strip('"').strip("'")
-    return data
+            k, v = line.split("=", 1)
+            cfg[k.strip()] = v.strip().strip('"').strip("'")
+    return cfg
 
 
-class MalinaHandler(BaseHTTPRequestHandler):
-    def _send_json(self, payload: dict, status: int = 200) -> None:
-        raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        self.send_response(status)
+class Handler(BaseHTTPRequestHandler):
+    def _json(self, data: dict, code: int = 200) -> None:
+        raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
 
     def do_GET(self) -> None:
-        path = self.path.split("?", 1)[0]
-        if path in ("/", "/index.html", "/malina-webui.html"):
-            if not WEBUI_HTML.exists():
+        route = self.path.split("?", 1)[0]
+        if route in ("/", "/index.html", "/malina-webui.html"):
+            if not HTML_FILE.exists():
                 self.send_error(404, "malina-webui.html not found")
                 return
-            raw = WEBUI_HTML.read_bytes()
+            raw = HTML_FILE.read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
             self.wfile.write(raw)
             return
-
-        if path == "/api/status":
-            self._send_json({"ok": True, "config": read_config()})
+        if route == "/api/status":
+            self._json({"ok": True, "config": load_conf()})
             return
-
         self.send_error(404, "Not found")
 
     def do_POST(self) -> None:
-        path = self.path.split("?", 1)[0]
+        route = self.path.split("?", 1)[0]
         length = int(self.headers.get("Content-Length", "0"))
-        body = self.rfile.read(length).decode("utf-8", errors="ignore") if length > 0 else "{}"
+        raw = self.rfile.read(length).decode("utf-8", errors="ignore") if length > 0 else "{}"
         try:
-            data = json.loads(body) if body.strip() else {}
+            payload = json.loads(raw) if raw.strip() else {}
         except json.JSONDecodeError:
-            self._send_json({"ok": False, "error": "invalid json"}, status=400)
+            self._json({"ok": False, "error": "invalid json"}, code=400)
             return
 
-        if path == "/api/config":
-            cfg = read_config()
+        if route == "/api/config":
+            cfg = load_conf()
             for key in ("HOSTNAME", "PROFILE", "LANG", "THEME", "AUTO_SYNC"):
-                if key in data and data[key] is not None:
-                    cfg[key] = str(data[key])
+                if key in payload and payload[key] is not None:
+                    cfg[key] = str(payload[key])
             try:
-                CONF_PATH.parent.mkdir(parents=True, exist_ok=True)
-                lines = [f'{k}="{v}"' for k, v in cfg.items()]
-                CONF_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
+                CONF_FILE.parent.mkdir(parents=True, exist_ok=True)
+                CONF_FILE.write_text("\n".join(f'{k}="{v}"' for k, v in cfg.items()) + "\n", encoding="utf-8")
             except OSError as exc:
-                self._send_json({"ok": False, "error": str(exc), "config": cfg}, status=200)
+                self._json({"ok": False, "error": str(exc), "config": cfg}, code=200)
                 return
-            self._send_json({"ok": True, "config": cfg})
+            self._json({"ok": True, "config": cfg})
             return
-
         self.send_error(404, "Not found")
 
     def log_message(self, fmt: str, *args) -> None:
@@ -90,9 +86,9 @@ class MalinaHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    server = ThreadingHTTPServer((HOST, PORT), MalinaHandler)
-    print(f"[Malina WebUI] Serving on http://{HOST}:{PORT}")
-    server.serve_forever()
+    srv = ThreadingHTTPServer((HOST, PORT), Handler)
+    print(f"[Malina WebUI] http://{HOST}:{PORT}")
+    srv.serve_forever()
 
 
 if __name__ == "__main__":
